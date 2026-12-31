@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from '../utils/axiosConfig';
 import ErrorMessages from './ErrorMessages';
+import getErrors from '../utils/getErrors';
 import { Link, useNavigate } from 'react-router-dom';
 import '../App.css';
 
@@ -15,21 +16,21 @@ const RegisterForm = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setErrors(null);
         try {
-        const response = await axios.post('/user/signup', {
-            username,
-            email,
-            password,
-            password_confirmation: passwordConfirmation
-        });
-            console.log('User created:', response.data);
+            await axios.post('/user/signup', {
+                username,
+                email,
+                password,
+                password_confirmation: passwordConfirmation
+            });
             setShowSuccessAlert(true);
             setTimeout(() => {
                 navigate('/');
             }, 2000);
         } catch (error) {
-            console.error('Error creating user:', error.response);
-            setErrors(error.response.data);
+            console.error('Error creating user:', error);
+            setErrors(getErrors(error));
         }
     };
 
@@ -45,7 +46,7 @@ const RegisterForm = () => {
                     <form onSubmit={handleSubmit} className="register-form">
                         <input
                             type="text"
-                            placeholder="Username"
+                            placeholder="Nombre de usuario"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                         />
@@ -59,14 +60,14 @@ const RegisterForm = () => {
                         <br />
                         <input
                             type="password"
-                            placeholder="Password"
+                            placeholder="Contraseña"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />
                         <br />
                         <input
                             type="password"
-                            placeholder="Confirm Password"
+                            placeholder="Confirmar contraseña"
                             value={passwordConfirmation}
                             onChange={(e) => setPasswordConfirmation(e.target.value)}
                         />

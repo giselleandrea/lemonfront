@@ -5,12 +5,7 @@ import '../App.css';
 
 const CreateEvent = () => {
     const handleSubmit = async (formData) => {
-        try {
-            const response = await axios.post('http://localhost:3000/events/create', formData);
-            return response;
-        } catch (error) {
-            throw error;
-        }
+        return axios.post('/events/create', { event: formData });
     };
 
     return <EventForm onSubmit={handleSubmit} />;

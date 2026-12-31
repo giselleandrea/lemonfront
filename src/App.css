@@ -47,7 +47,7 @@
 }
 
 .container {
-  width: 600px;
+  box-sizing: border-box;
   padding: 20px;
   border: 1px solid #ccc;
   border-radius: 10px;
@@ -75,7 +75,8 @@ input {
   border-radius: 5px;
   font-size: 16px;
   transition: border-color 0.3s;
-  width: calc(100% - 20px); /* Ancho ajustado */
+  box-sizing: border-box;
+  width: 100%;
   margin: 10px 0;
 }
 

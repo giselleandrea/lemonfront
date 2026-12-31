@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from '../utils/axiosConfig';
 import ErrorMessages from './ErrorMessages';
+import getErrors from '../utils/getErrors';
 import '../App.css';
 
 const Home = () => {
@@ -20,18 +21,14 @@ const Home = () => {
             localStorage.setItem('auth_token', response.data.auth_token);
             navigate('/profile');
         } catch (error) {
-            if (error.response) {
-                setErrors(error.response.data);
-            } else {
-                setErrors({ error: 'Something went wrong. Please try again.' });
-            }
+            setErrors(getErrors(error));
         }
     };
 
     return (
         <div className="form-container" >
             <div className="container" >
-                <h2>Login</h2>
+                <h2>Iniciar sesión</h2>
                     <form onSubmit={handleLogin}>
                         <input
                             type="email"
@@ -42,7 +39,7 @@ const Home = () => {
                         <br />
                         <input
                             type="password"
-                            placeholder="Password"
+                            placeholder="Contraseña"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />

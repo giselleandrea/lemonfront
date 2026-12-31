@@ -12,12 +12,12 @@ const EditEvent = () => {
     useEffect(() => {
         const fetchEvent = async () => {
             try {
-                const response = await axios.get(`http://localhost:3000/events/event/${eventId}`);
+                const response = await axios.get(`/events/event/${eventId}`);
                 setEvent(response.data);
-                setLoading(false);
             } catch (error) {
                 console.error('Error fetching event:', error);
-                setLoading(false);  
+            } finally {
+                setLoading(false);
             }
         };
 
@@ -25,16 +25,11 @@ const EditEvent = () => {
     }, [eventId]);
 
     const handleSubmit = async (formData) => {
-        try {
-            const response = await axios.put(`http://localhost:3000/events/update/${eventId}`, { event: formData });
-            return response;
-        } catch (error) {
-            throw error;
-        }
+        return axios.put(`/events/update/${eventId}`, { event: formData });
     };
 
     if (loading) {
-        return <p>Loading...</p>;
+        return <p>Cargando...</p>;
     }
 
     return (
@@ -42,7 +37,7 @@ const EditEvent = () => {
             {event ? (
                 <EventForm initialValues={event} onSubmit={handleSubmit} isEdit />
             ) : (
-                <p>Error loading event</p>
+                <p>No se pudo cargar el evento</p>
             )}
         </div>
     );

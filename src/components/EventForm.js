@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ErrorMessages from './ErrorMessages';
+import getErrors from '../utils/getErrors';
 import '../App.css';
 
 const EventForm = ({ initialValues = {}, onSubmit, isEdit = false }) => {
     const [name, setName] = useState(initialValues.name || '');
     const [description, setDescription] = useState(initialValues.description || '');
-    const [event_date, setEventDate] = useState(initialValues.event_date || '');
+    const [event_date, setEventDate] = useState((initialValues.event_date || '').slice(0, 10)); // El campo date solo acepta AAAA-MM-DD
     const [location, setLocation] = useState(initialValues.location || '');
     const [capacity, setCapacity] = useState(initialValues.capacity || '');
     const [errors, setErrors] = useState(null);
@@ -15,22 +16,22 @@ const EventForm = ({ initialValues = {}, onSubmit, isEdit = false }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setErrors(null);
         try {
-            const response = await onSubmit({ 
+            await onSubmit({ 
                 name, 
                 description, 
                 event_date, 
                 location, 
                 capacity 
             });
-            console.log('Event saved:', response.data);
             setSuccess(true);
             setTimeout(() => {
                 navigate('/profile');
             }, 2000); // Redirigir después de 2 segundos
         } catch (error) {
             console.error('Error saving event:', error);
-            setErrors(error.response.data);
+            setErrors(getErrors(error));
         }
     };
 
@@ -77,7 +78,7 @@ const EventForm = ({ initialValues = {}, onSubmit, isEdit = false }) => {
                     <button type="submit">{isEdit ? 'Actualizar evento' : 'Crear evento'}</button>
                 </form>
                 {errors && <ErrorMessages errors={errors} />}
-                {success && <div className="success-message">Evento creado con éxito!</div>}
+                {success && <div className="success-message">{isEdit ? '¡Evento actualizado con éxito!' : '¡Evento creado con éxito!'}</div>}
                 <button className="back-button" onClick={() => navigate('/profile')}>Regresar a Eventos</button>
             </div>    
         </div>
