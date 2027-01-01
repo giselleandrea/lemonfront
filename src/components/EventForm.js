@@ -1,87 +1,58 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { daysUntil, toDay } from '../utils/dates';
+import { validateEvent } from '../utils/validate';
+import useForm from '../hooks/useForm';
 import ErrorMessages from './ErrorMessages';
-import getErrors from '../utils/getErrors';
-import '../App.css';
+import Field from './Field';
 
 const EventForm = ({ initialValues = {}, onSubmit, isEdit = false }) => {
-    const [name, setName] = useState(initialValues.name || '');
-    const [description, setDescription] = useState(initialValues.description || '');
-    const [event_date, setEventDate] = useState((initialValues.event_date || '').slice(0, 10)); // El campo date solo acepta AAAA-MM-DD
-    const [location, setLocation] = useState(initialValues.location || '');
-    const [capacity, setCapacity] = useState(initialValues.capacity || '');
-    const [errors, setErrors] = useState(null);
-    const [success, setSuccess] = useState(false);
     const navigate = useNavigate();
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setErrors(null);
-        try {
-            await onSubmit({ 
-                name, 
-                description, 
-                event_date, 
-                location, 
-                capacity 
-            });
-            setSuccess(true);
-            setTimeout(() => {
-                navigate('/profile');
-            }, 2000); // Redirigir después de 2 segundos
-        } catch (error) {
-            console.error('Error saving event:', error);
-            setErrors(getErrors(error));
-        }
-    };
+    const { values, errors, sending, field, handleSubmit } = useForm({
+        initialValues: {
+            name: initialValues.name || '',
+            description: initialValues.description || '',
+            event_date: toDay(initialValues.event_date), // El campo date solo acepta AAAA-MM-DD
+            location: initialValues.location || '',
+            capacity: initialValues.capacity || '',
+        },
+        validate: validateEvent,
+        onSubmit: async (formData) => {
+            await onSubmit(formData);
+            const notice = isEdit ? `Se guardaron los cambios de «${formData.name}».` : `Se creó «${formData.name}».`;
+            navigate('/profile', { state: { notice } });
+        },
+    });
+
+    const isPast = values.event_date && daysUntil(values.event_date) < 0;
 
     return (
-        <div className="form-container">
-            <div className="container">
-                <h2>{isEdit ? 'Editar Evento' : 'Crear Evento'}</h2>
-                <form onSubmit={handleSubmit} className="register-form">
-                    <input
-                        type="text"
-                        placeholder="Nombre del evento"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                    />
-                    <br />
-                    <input
-                        type="text"
-                        placeholder="Descripción"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                    />
-                    <br />
-                    <input
+        <>
+            <Link to="/profile" className="back-link">← Tus eventos</Link>
+            <h1>{isEdit ? 'Editar evento' : 'Crear evento'}</h1>
+            <form className="card" onSubmit={handleSubmit} noValidate>
+                <Field label="Nombre" type="text" {...field('name')} />
+                <div className="field-row">
+                    <Field
+                        label="Fecha"
                         type="date"
-                        placeholder="Fecha"
-                        value={event_date}
-                        onChange={(e) => setEventDate(e.target.value)}
+                        hint={isPast ? 'Esta fecha ya pasó: el evento aparecerá en «Pasados».' : undefined}
+                        {...field('event_date')}
                     />
-                    <br />
-                    <input
-                        type="text"
-                        placeholder="Ubicación"
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                    />
-                    <br />
-                    <input
-                        type="number"
-                        placeholder="Capacidad"
-                        value={capacity}
-                        onChange={(e) => setCapacity(e.target.value)}
-                    />
-                    <br />
-                    <button type="submit">{isEdit ? 'Actualizar evento' : 'Crear evento'}</button>
-                </form>
-                {errors && <ErrorMessages errors={errors} />}
-                {success && <div className="success-message">{isEdit ? '¡Evento actualizado con éxito!' : '¡Evento creado con éxito!'}</div>}
-                <button className="back-button" onClick={() => navigate('/profile')}>Regresar a Eventos</button>
-            </div>    
-        </div>
+                    <Field label="Capacidad" type="number" min="1" inputMode="numeric" hint="Número máximo de personas." {...field('capacity')} />
+                </div>
+                <Field label="Ubicación" type="text" hint="Ciudad, dirección o nombre del lugar." {...field('location')} />
+                <Field label="Descripción" as="textarea" rows="4" {...field('description')} />
+                <ErrorMessages message={errors.error} />
+                <div className="form-actions">
+                    <button type="submit" className="button button-primary" disabled={sending}>
+                        {sending ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear evento'}
+                    </button>
+                    <Link to="/profile" className="button button-quiet">Cancelar</Link>
+                </div>
+            </form>
+        </>
     );
 };
 

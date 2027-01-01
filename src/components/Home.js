@@ -1,59 +1,48 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from '../utils/axiosConfig';
+import { saveToken } from '../utils/session';
+import { validateLogin } from '../utils/validate';
+import useForm from '../hooks/useForm';
+import usePageTitle from '../hooks/usePageTitle';
 import ErrorMessages from './ErrorMessages';
-import getErrors from '../utils/getErrors';
-import '../App.css';
+import Field from './Field';
+import ShowPassword from './ShowPassword';
 
 const Home = () => {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [errors, setErrors] = useState(null);
+    usePageTitle('Iniciar sesión');
     const navigate = useNavigate();
+    const { search, state } = useLocation();
+    const [visible, setVisible] = useState(false);
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
-        try {
-            const response = await axios.post('/auth/login', { 
-                email, 
-                password 
-            });
-            localStorage.setItem('auth_token', response.data.auth_token);
+    const { errors, sending, field, handleSubmit } = useForm({
+        initialValues: { email: '', password: '' },
+        validate: validateLogin,
+        onSubmit: async (values) => {
+            const response = await axios.post('/auth/login', values);
+            saveToken(response.data.auth_token);
             navigate('/profile');
-        } catch (error) {
-            setErrors(getErrors(error));
-        }
-    };
+        },
+    });
+
+    const expired = new URLSearchParams(search).get('sesion') === 'vencida';
+    const notice = expired ? 'Tu sesión venció. Inicia sesión de nuevo.' : state?.notice;
 
     return (
-        <div className="form-container" >
-            <div className="container" >
-                <h2>Iniciar sesión</h2>
-                    <form onSubmit={handleLogin}>
-                        <input
-                            type="email"
-                            placeholder="Email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                        <br />
-                        <input
-                            type="password"
-                            placeholder="Contraseña"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
-                        <br />
-                        <button type="submit">Iniciar sesión</button>
-                    </form>
-                    <br />
-                    <button className="custom-button" onClick={() => navigate('/signup')}>
-                        Registrarme
-                    </button>
-
-                    {errors && <ErrorMessages errors={errors} />}
-            </div>    
-        </div>
+        <>
+            <h1>Iniciar sesión</h1>
+            {notice && <p className="notice" role="status">{notice}</p>}
+            <form onSubmit={handleSubmit} noValidate>
+                <Field label="Email" type="email" autoComplete="email" {...field('email')} />
+                <Field label="Contraseña" type={visible ? 'text' : 'password'} autoComplete="current-password" {...field('password')} />
+                <ShowPassword checked={visible} onChange={setVisible} />
+                <ErrorMessages message={errors.error} />
+                <button type="submit" className="button button-primary button-wide" disabled={sending}>
+                    {sending ? 'Entrando…' : 'Iniciar sesión'}
+                </button>
+            </form>
+            <p className="auth-switch">¿No tienes cuenta? <Link to="/signup">Crear una cuenta</Link></p>
+        </>
     );
 };
 

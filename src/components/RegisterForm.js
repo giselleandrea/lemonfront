@@ -1,86 +1,55 @@
 import React, { useState } from 'react';
-import axios from '../utils/axiosConfig';
-import ErrorMessages from './ErrorMessages';
-import getErrors from '../utils/getErrors';
 import { Link, useNavigate } from 'react-router-dom';
-import '../App.css';
+import axios from '../utils/axiosConfig';
+import { saveToken } from '../utils/session';
+import { validateSignup } from '../utils/validate';
+import useForm from '../hooks/useForm';
+import usePageTitle from '../hooks/usePageTitle';
+import ErrorMessages from './ErrorMessages';
+import Field from './Field';
+import ShowPassword from './ShowPassword';
 
 const RegisterForm = () => {
-    const [username, setUsername] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [passwordConfirmation, setPasswordConfirmation] = useState('');
-    const [errors, setErrors] = useState(null);
-    const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+    usePageTitle('Crear una cuenta');
     const navigate = useNavigate();
+    const [visible, setVisible] = useState(false);
+    const passwordType = visible ? 'text' : 'password';
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setErrors(null);
-        try {
-            await axios.post('/user/signup', {
-                username,
-                email,
-                password,
-                password_confirmation: passwordConfirmation
-            });
-            setShowSuccessAlert(true);
-            setTimeout(() => {
-                navigate('/');
-            }, 2000);
-        } catch (error) {
-            console.error('Error creating user:', error);
-            setErrors(getErrors(error));
-        }
-    };
+    const { errors, sending, field, handleSubmit } = useForm({
+        initialValues: { username: '', email: '', password: '', password_confirmation: '' },
+        validate: validateSignup,
+        onSubmit: async (values) => {
+            await axios.post('/user/signup', values);
+            try {
+                const { email, password } = values;
+                const response = await axios.post('/auth/login', { email, password });
+                saveToken(response.data.auth_token);
+            } catch {
+                // La cuenta ya existe: reintentar el registro daría un error de email repetido
+                navigate('/', { state: { notice: 'Tu cuenta está creada. Inicia sesión para entrar.' } });
+                return;
+            }
+            navigate('/profile', { state: { notice: 'Tu cuenta está lista.' } });
+        },
+    });
 
     return (
-        <div className="form-container" >
-            <div className="container" >            
-                <h2>Registro de usuarios</h2>
-                    {showSuccessAlert && (
-                        <div className="success-alert">
-                            Usuario creado con éxito. Redirigiendo a la página de inicio...
-                        </div>
-                    )}
-                    <form onSubmit={handleSubmit} className="register-form">
-                        <input
-                            type="text"
-                            placeholder="Nombre de usuario"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                        />
-                        <br />
-                        <input
-                            type="email"
-                            placeholder="Email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                        <br />
-                        <input
-                            type="password"
-                            placeholder="Contraseña"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
-                        <br />
-                        <input
-                            type="password"
-                            placeholder="Confirmar contraseña"
-                            value={passwordConfirmation}
-                            onChange={(e) => setPasswordConfirmation(e.target.value)}
-                        />
-                        <br />
-                        <button type="submit">Crear</button>
-                    </form>
-                {errors && <ErrorMessages errors={errors} />}
-                <div className="center">
-                    <Link to="/" className="home-link">Ya estoy registrado</Link>
-                </div>
-            </div>
-        </div>
+        <>
+            <h1>Crear una cuenta</h1>
+            <form onSubmit={handleSubmit} noValidate>
+                <Field label="Nombre de usuario (opcional)" type="text" autoComplete="username" {...field('username')} />
+                <Field label="Email" type="email" autoComplete="email" {...field('email')} />
+                <Field label="Contraseña" type={passwordType} autoComplete="new-password" hint="Al menos 6 caracteres." {...field('password')} />
+                <Field label="Confirmar contraseña" type={passwordType} autoComplete="new-password" {...field('password_confirmation')} />
+                <ShowPassword checked={visible} onChange={setVisible} />
+                <ErrorMessages message={errors.error} />
+                <button type="submit" className="button button-primary button-wide" disabled={sending}>
+                    {sending ? 'Creando cuenta…' : 'Crear cuenta'}
+                </button>
+            </form>
+            <p className="auth-switch">¿Ya tienes cuenta? <Link to="/">Iniciar sesión</Link></p>
+        </>
     );
-    };
+};
 
 export default RegisterForm;

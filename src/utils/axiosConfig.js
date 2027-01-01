@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearToken, getToken } from './session';
 
 const instance = axios.create({
     baseURL: process.env.REACT_APP_API_URL || 'http://localhost:3000', // Base URL del backend
@@ -6,7 +7,7 @@ const instance = axios.create({
 
 instance.interceptors.request.use(
     config => {
-        const token = localStorage.getItem('auth_token');
+        const token = getToken();
         if (token) {
             config.headers['Authorization'] = `Bearer ${token}`;
         }
@@ -23,8 +24,8 @@ instance.interceptors.response.use(
     error => {
         const isLogin = error.config?.url === '/auth/login';
         if (error.response?.status === 401 && !isLogin) {
-            localStorage.removeItem('auth_token');
-            window.location.assign('/');
+            clearToken();
+            window.location.assign('/?sesion=vencida');
         }
         return Promise.reject(error);
     }

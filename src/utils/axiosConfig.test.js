@@ -33,7 +33,7 @@ test('si el token venció, lo borra y vuelve al inicio de sesión', async () => 
   await expect(axios.get('/events/events')).rejects.toThrow();
 
   expect(localStorage.getItem('auth_token')).toBeNull();
-  expect(window.location.assign).toHaveBeenCalledWith('/');
+  expect(window.location.assign).toHaveBeenCalledWith('/?sesion=vencida');
 });
 
 test('un inicio de sesión fallido no recarga la página', async () => {
